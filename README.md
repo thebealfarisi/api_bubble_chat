@@ -1446,11 +1446,10 @@ node -c static/chat-widget-universal.js
 ### Contact
 
 For issues and feature requests, contact:
-- Email: talita@lintasarta.co.id
-- Internal: IT Security & Development Team
+- Email: thebe.alfarisi@gmail.com
 
 ---
 
 ## License
 
-Internal use for Lintasarta projects. Not for public distribution without authorization.
+Free to Use.
