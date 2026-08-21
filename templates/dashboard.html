@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Talita OCR Dashboard</title>
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.11.5/css/jquery.dataTables.min.css">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 10px; border: 1px solid black; text-align: left; }
+    </style>
+</head>
+<body>
+    <h1>Talita OCR Dashboard</h1>
+
+    <table id="data-table">
+        <thead>
+            <tr>
+                <th>Customer Name</th>
+                <th>Order Number</th>
+                <th>Sales PIC</th>
+                <th>Department</th>
+                <th>Division</th>
+                <th>Created Time</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in data %}
+            <tr>
+                <td>{{ row['customer_name'] }}</td>
+                <td>{{ row['order_number'] }}</td>
+                <td>{{ row['sales_pic'] }}</td>
+                <td>{{ row['department'] }}</td>
+                <td>{{ row['division'] }}</td>
+                <td>{{ row['createdtime'] }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
+    <script>
+        $(document).ready(function() {
+            $('#data-table').DataTable();
+        });
+    </script>
+</body>
+</html>

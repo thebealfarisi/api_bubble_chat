@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Talita Universal Chat Widget - Demo</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            background: #f9fafb;
+            color: #1f2937;
+        }
+        h1 { color: #2563eb; }
+        .demo-section {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            margin: 20px 0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .code-block {
+            background: #1f2937;
+            color: #e5e7eb;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+        .highlight { color: #60a5fa; }
+        .string { color: #a5f3fc; }
+        .key { color: #f9a8d4; }
+    </style>
+</head>
+<body>
+    <h1>Talita Universal Chat Widget</h1>
+    <p>Demo page showing the universal embeddable chat widget with custom payload support.</p>
+
+    <div class="demo-section">
+        <h2>Example 1: Simple Text Chat</h2>
+        <p>Basic usage with simple JSON payload:</p>
+        <div class="code-block">
+&lt;<span class="highlight">script</span> <span class="key">src</span>=<span class="string">"http://127.0.0.1:3000/static/chat-widget-universal.js"</span>
+    <span class="key">data-chat-widget</span>
+    <span class="key">data-api-endpoint</span>=<span class="string">"https://api.example.com/chat"</span>
+    <span class="key">data-payload-template</span>=<span class="string">'{"prompt": "{{input}}"}'</span>
+    <span class="key">data-response-path</span>=<span class="string">"response"</span>&gt;
+&lt;/<span class="highlight">script</span>&gt;
+        </div>
+    </div>
+
+    <div class="demo-section">
+        <h2>Example 2: Chat with File Upload</h2>
+        <p>Upload any file (docx, pptx, pdf, images) with base64 encoding:</p>
+        <div class="code-block">
+&lt;<span class="highlight">script</span> <span class="key">src</span>=<span class="string">"http://127.0.0.1:3000/static/chat-widget-universal.js"</span>
+    <span class="key">data-chat-widget</span>
+    <span class="key">data-api-endpoint</span>=<span class="string">"https://api.example.com/analyze"</span>
+    <span class="key">data-payload-template</span>=<span class="string">'{"query": "{{input}}", "file_data": "{{base64}}", "filename": "{{filename}}", "mime": "{{mimetype}}"}'</span>
+    <span class="key">data-response-path</span>=<span class="string">"data.message"</span>
+    <span class="key">data-file-types</span>=<span class="string">"*"</span>&gt;
+&lt;/<span class="highlight">script</span>&gt;
+        </div>
+    </div>
+
+    <div class="demo-section">
+        <h2>Example 3: With Authentication</h2>
+        <p>Custom headers for API authentication:</p>
+        <div class="code-block">
+&lt;<span class="highlight">script</span> <span class="key">src</span>=<span class="string">"http://127.0.0.1:3000/static/chat-widget-universal.js"</span>
+    <span class="key">data-chat-widget</span>
+    <span class="key">data-api-endpoint</span>=<span class="string">"https://api.example.com/v1/chat"</span>
+    <span class="key">data-api-headers</span>=<span class="string">'{"Authorization": "Bearer YOUR_TOKEN", "X-API-Key": "YOUR_KEY"}'</span>
+    <span class="key">data-payload-template</span>=<span class="string">'{"message": "{{input}}", "session": "{{session}}", "timestamp": "{{timestamp}}"}'</span>&gt;
+&lt;/<span class="highlight">script</span>&gt;
+        </div>
+    </div>
+
+    <div class="demo-section">
+        <h2>Example 4: SSE Streaming (OpenAI-style)</h2>
+        <p>Real-time streaming with Server-Sent Events:</p>
+        <div class="code-block">
+&lt;<span class="highlight">script</span> <span class="key">src</span>=<span class="string">"http://127.0.0.1:3000/static/chat-widget-universal.js"</span>
+    <span class="key">data-chat-widget</span>
+    <span class="key">data-api-endpoint</span>=<span class="string">"https://api.openai.com/v1/chat/completions"</span>
+    <span class="key">data-api-headers</span>=<span class="string">'{"Authorization": "Bearer YOUR_KEY"}'</span>
+    <span class="key">data-payload-template</span>=<span class="string">'{"model": "gpt-4", "messages": [{"role": "user", "content": "{{input}}"}], "stream": true}'</span>
+    <span class="key">data-stream-mode</span>=<span class="string">"sse"</span>
+    <span class="key">data-stream-path</span>=<span class="string">"choices.0.delta.content"</span>
+    <span class="key">data-stream-end-marker</span>=<span class="string">"[DONE]"</span>&gt;
+&lt;/<span class="highlight">script</span>&gt;
+        </div>
+    </div>
+
+    <div class="demo-section">
+        <h2>Example 5: WebSocket Streaming</h2>
+        <p>Real-time bidirectional with WebSocket:</p>
+        <div class="code-block">
+&lt;<span class="highlight">script</span> <span class="key">src</span>=<span class="string">"http://127.0.0.1:3000/static/chat-widget-universal.js"</span>
+    <span class="key">data-chat-widget</span>
+    <span class="key">data-api-endpoint</span>=<span class="string">"https://agent-ai.example.net/api/v1/prediction/123"</span>
+    <span class="key">data-websocket-url</span>=<span class="string">"wss://agent-ai.example.net/"</span>
+    <span class="key">data-api-headers</span>=<span class="string">'{"Authorization": "Bearer TOKEN"}'</span>
+    <span class="key">data-payload-template</span>=<span class="string">'{"question": "{{input}}", "overrideConfig": {"sessionId": "{{session}}"}}'</span>
+    <span class="key">data-stream-mode</span>=<span class="string">"websocket"</span>
+    <span class="key">data-stream-path</span>=<span class="string">"text"</span>&gt;
+&lt;/<span class="highlight">script</span>&gt;
+        </div>
+    </div>
+
+    <div class="demo-section">
+        <h2>Example 6: Secure Configuration</h2>
+        <p>Production-ready with security features enabled:</p>
+        <div class="code-block">
+&lt;<span class="highlight">script</span> <span class="key">src</span>=<span class="string">"http://127.0.0.1:3000/static/chat-widget-universal.js"</span>
+    <span class="key">data-chat-widget</span>
+    <span class="key">data-api-endpoint</span>=<span class="string">"/api/proxy/chat"</span>
+    <span class="key">data-payload-template</span>=<span class="string">'{"query": "{{input}}", "session": "{{session}}"}'</span>
+    <span class="key">data-response-path</span>=<span class="string">"message"</span>
+    <span class="key">data-allowed-domains</span>=<span class="string">"example.com,app.example.com"</span>
+    <span class="key">data-enforce-https</span>=<span class="string">"true"</span>
+    <span class="key">data-enable-pii-masking</span>=<span class="string">"true"</span>
+    <span class="key">data-enable-input-sanitization</span>=<span class="string">"true"</span>
+    <span class="key">data-enable-tamper-detection</span>=<span class="string">"true"</span>
+    <span class="key">data-max-input-length</span>=<span class="string">"4000"</span>
+    <span class="key">data-recaptcha-enabled</span>=<span class="string">"false"</span>&gt;
+&lt;/<span class="highlight">script</span>&gt;
+        </div>
+    </div>
+
+    <!-- ACTIVE WIDGET DEMO -->
+    <script src="http://127.0.0.1:3000/static/chat-widget-universal.js"
+        data-chat-widget
+        data-api-endpoint="http://127.0.0.1:3001/automate_tariff"
+        data-api-method="POST"
+        data-api-headers='{"Content-Type": "application/json"}'
+        data-payload-template='{"query": "{{input}}", "type": "confirmation", "file_name": "{{filename}}", "sales_nik": "96181976", "session_token": "{{session}}"}'
+        data-response-path="message"
+        data-session-key="talita_ocr_session"
+        data-enable-session="true"
+        data-file-types="*"
+        data-widget-title="Talita OCR Assistant"
+        data-widget-position="bottom-right"
+        data-primary-color="#2563eb"
+        data-auto-open="false"
+        data-placeholder="Ketik pesan atau upload dokumen..."
+        data-welcome-message="Halo! Saya Talita. Silakan upload dokumen (PDF, DOCX, PPTX, gambar) atau ketik pertanyaan Anda."
+        data-enable-markdown="true"
+        data-enable-drag-drop="true"
+        data-enable-typing-indicator="true"
+        data-max-file-size="10485760"
+        data-enable-pii-masking="true"
+        data-enable-input-sanitization="true"
+        data-enable-tamper-detection="true"
+        data-max-input-length="4000">
+    </script>
+
+</body>
+</html>

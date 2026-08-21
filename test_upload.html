@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Talita OCR - Upload & Chat Test</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: white;
+        }
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 8px;
+        }
+        .subtitle {
+            opacity: 0.9;
+            margin-bottom: 32px;
+            font-size: 1.1rem;
+        }
+        .info-box {
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            padding: 24px;
+            border-radius: 16px;
+            margin-bottom: 32px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .info-box h2 {
+            margin-top: 0;
+            font-size: 1.3rem;
+            margin-bottom: 16px;
+        }
+        .endpoint {
+            background: rgba(0,0,0,0.3);
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 14px;
+            margin: 8px 0;
+            word-break: break-all;
+        }
+        .payload-example {
+            background: #1f2937;
+            color: #e5e7eb;
+            padding: 16px;
+            border-radius: 8px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            overflow-x: auto;
+            margin: 12px 0;
+        }
+        .payload-example .key { color: #f9a8d4; }
+        .payload-example .string { color: #a5f3fc; }
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-top: 24px;
+        }
+        .feature {
+            background: rgba(255,255,255,0.1);
+            padding: 16px;
+            border-radius: 12px;
+            text-align: center;
+        }
+        .feature-icon {
+            font-size: 2rem;
+            margin-bottom: 8px;
+        }
+        .feature-title {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        .status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+        .status.active {
+            background: #10b981;
+            color: white;
+        }
+        .note {
+            background: rgba(255,255,255,0.1);
+            padding: 16px;
+            border-radius: 8px;
+            margin-top: 16px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        .note strong {
+            color: #fbbf24;
+        }
+        #widget-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.7);
+            color: #fbbf24;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 12px;
+            z-index: 999999;
+            max-width: 300px;
+        }
+        #widget-status.ready {
+            color: #10b981;
+        }
+        #widget-status.error {
+            color: #ef4444;
+        }
+    </style>
+</head>
+<body>
+    <h1>Talita OCR Upload Test <span class="status active">ACTIVE</span></h1>
+    <p class="subtitle">Testing upload dokumen dan chat ke endpoint automate_tariff</p>
+
+    <div id="widget-status">Loading widget...</div>
+
+    <div class="info-box">
+        <h2>Endpoint Configuration</h2>
+        <div class="endpoint">POST http://127.0.0.1:3001/automate_tariff</div>
+        
+        <h3 style="margin-top: 20px; margin-bottom: 12px;">Payload untuk Upload Dokumen:</h3>
+        <div class="payload-example">
+{
+  <span class="key">"sales_nik"</span>: <span class="string">"96181976"</span>,
+  <span class="key">"type"</span>: <span class="string">"document"</span>,
+  <span class="key">"file_encode"</span>: <span class="string">"base64encodedstring..."</span>,
+  <span class="key">"file_name"</span>: <span class="string">"invoice.pdf"</span>,
+  <span class="key">"session_token"</span>: <span class="string">"abc123..."</span>
+}</div>
+
+        <h3 style="margin-top: 20px; margin-bottom: 12px;">Payload untuk Chat/Konfirmasi:</h3>
+        <div class="payload-example">
+{
+  <span class="key">"sales_nik"</span>: <span class="string">"96181976"</span>,
+  <span class="key">"type"</span>: <span class="string">"confirmation"</span>,
+  <span class="key">"query"</span>: <span class="string">"Apa isi dokumen tersebut?"</span>,
+  <span class="key">"session_token"</span>: <span class="string">"abc123..."</span>
+}</div>
+
+        <div class="note">
+            <strong>Catatan:</strong> Widget akan otomatis mengisi <code>file_encode</code> dengan base64 dari file yang di-upload. 
+            Session token akan disimpan di sessionStorage dan otomatis disertakan pada request berikutnya.
+            Field <code>file_name</code> akan terisi otomatis dari nama file yang di-upload.
+        </div>
+    </div>
+
+    <div class="features">
+        <div class="feature">
+            <div class="feature-icon">📄</div>
+            <div class="feature-title">PDF Upload</div>
+        </div>
+        <div class="feature">
+            <div class="feature-icon">📝</div>
+            <div class="feature-title">DOCX Upload</div>
+        </div>
+        <div class="feature">
+            <div class="feature-icon">📊</div>
+            <div class="feature-title">PPTX Upload</div>
+        </div>
+        <div class="feature">
+            <div class="feature-icon">🖼️</div>
+            <div class="feature-title">Image Upload</div>
+        </div>
+        <div class="feature">
+            <div class="feature-icon">💬</div>
+            <div class="feature-title">Chat Mode</div>
+        </div>
+        <div class="feature">
+            <div class="feature-icon">🔒</div>
+            <div class="feature-title">Session Token</div>
+        </div>
+    </div>
+
+    <!-- TALITA WIDGET - OCR UPLOAD CONFIGURATION -->
+    <!-- Using relative path so it works both via server and file:// -->
+    <script src="./static/chat-widget-universal.js"
+        data-chat-widget
+        data-api-endpoint="http://127.0.0.1:3001/automate_tariff"
+        data-api-method="POST"
+        data-api-headers='{"Content-Type": "application/json"}'
+        data-payload-template='{"sales_nik": "96181976", "type": "{{type}}", "file_encode": "{{base64}}", "file_name": "{{filename}}", "query": "{{input}}", "session_token": "{{session}}"}'
+        data-response-path="message"
+        data-session-key="talita_ocr_session"
+        data-enable-session="true"
+        data-file-types="*"
+        data-widget-title="Talita OCR Assistant"
+        data-widget-position="bottom-right"
+        data-primary-color="#2563eb"
+        data-auto-open="true"
+        data-placeholder="Ketik pesan atau upload dokumen (PDF, DOCX, PPTX, gambar)..."
+        data-welcome-message="Halo! Saya Talita. Silakan upload dokumen atau ketik pertanyaan Anda. Saya bisa membaca PDF, Word, PowerPoint, dan gambar."
+        data-enable-markdown="true"
+        data-enable-drag-drop="true"
+        data-enable-typing-indicator="true"
+        data-max-file-size="10485760"
+        data-enable-pii-masking="true"
+        data-enable-input-sanitization="true"
+        data-max-input-length="4000">
+    </script>
+
+    <script>
+        // Debug: Monitor widget initialization
+        (function() {
+            const statusDiv = document.getElementById('widget-status');
+            
+            // Check if script loaded
+            const scriptTag = document.querySelector('script[data-chat-widget]');
+            if (!scriptTag) {
+                statusDiv.textContent = 'ERROR: Widget script tag not found';
+                statusDiv.className = 'error';
+                return;
+            }
+            
+            // Check if script src is accessible
+            const scriptSrc = scriptTag.src;
+            fetch(scriptSrc, { method: 'HEAD' })
+                .then(response => {
+                    if (response.ok) {
+                        statusDiv.textContent = 'Widget script loaded OK (' + scriptSrc + ')';
+                    } else {
+                        statusDiv.textContent = 'WARNING: Script returned ' + response.status + ' for ' + scriptSrc;
+                        statusDiv.className = 'error';
+                    }
+                })
+                .catch(err => {
+                    statusDiv.textContent = 'ERROR: Cannot load script from ' + scriptSrc + '. Make sure server is running on port 3000, or open this file via http://localhost:3000/test_upload.html';
+                    statusDiv.className = 'error';
+                });
+            
+            // Monitor widget initialization
+            const checkWidget = setInterval(() => {
+                if (window.talitaWidget) {
+                    statusDiv.textContent = 'Widget initialized successfully!';
+                    statusDiv.className = 'ready';
+                    clearInterval(checkWidget);
+                }
+            }, 500);
+            
+            // Timeout after 10 seconds
+            setTimeout(() => {
+                clearInterval(checkWidget);
+                if (!window.talitaWidget) {
+                    statusDiv.textContent = 'ERROR: Widget failed to initialize. Check console for errors.';
+                    statusDiv.className = 'error';
+                }
+            }, 10000);
+        })();
+    </script>
+
+</body>
+</html>
