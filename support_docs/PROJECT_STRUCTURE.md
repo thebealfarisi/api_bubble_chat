@@ -2,53 +2,68 @@
 
 ## Overview
 
-**Talita-BubbleChat** adalah embeddable chat widget untuk sistem OCR (Optical Character Recognition) dan AI chatbot. Dibangun untuk Lintasarta, widget ini memungkinkan user meng-upload dokumen (PDF/image) dan berinteraksi dengan AI backend untuk ekstraksi data otomatis.
+**Talita-BubbleChat** adalah embeddable AI chat widget yang fleksibel untuk berbagai backend AI dan sistem web. Widget ini dapat disematkan ke halaman web apapun menggunakan single `<script>` HTML tag dengan dukungan custom JSON payload, multi-format file upload (PDF, DOCX, gambar), real-time streaming (SSE/WebSocket), input sanitization, dan PII masking.
 
 ---
 
 ## Architecture
 
 ```
-┌─────────────────────────────────────────────┐
-│  Host Website (CRM / Portal / Any HTML)     │
-│  ┌───────────────────────────────────────┐   │
-│  │  <script src="chat-widget_loading.js"> │   │
-│  │  data-api-endpoint="..."               │   │
-│  └───────────────────────────────────────┘   │
-└──────────────────────┬────────────────────────┘
-                       │ POST / JSON
-                       ▼
-┌─────────────────────────────────────────────┐
-│  Flask Backend (app.py)                     │
-│  ├── GET /              → static/index.html │
-│  └── GET /talita-ocr_dashboard → MySQL query │
-└──────────────────────┬────────────────────────┘
-                       │
-        ┌──────────────┴──────────────┐
-        ▼                              ▼
-┌──────────────┐            ┌──────────────────────┐
-│ MySQL        │            │ External AI/OCR API  │
-│ crestel_la   │            │ (automate_tariff)    │
-└──────────────┘            └──────────────────────┘
+┌─────────────────────────────────────────────────────────────┐
+│  Host Website (CRM / Portal / Any HTML)                     │
+│  ┌───────────────────────────────────────────────────────┐  │
+│  │  <script src="chat-widget-universal.js"               │  │
+│  │     data-api-endpoint="/api/proxy/chat" ...>          │  │
+│  └───────────────────────────────────────────────────────┘  │
+└──────────────────────────────┬──────────────────────────────┘
+                               │ POST / JSON / SSE Stream
+                               ▼
+┌─────────────────────────────────────────────────────────────┐
+│  Flask Backend (app.py) — BFF & Security Gateway            │
+│  ├── GET /                      → static/index.html         │
+│  ├── GET /api/docs              → Swagger OpenAPI           │
+│  ├── GET /api/docs/widget-usage → Usage Guide (HTML)        │
+│  ├── GET /api/widget-config     → Safe Config JSON          │
+│  └── POST /api/proxy/<path>     → Secure AI API Proxy       │
+└──────────────────────────────┬──────────────────────────────┘
+                               │ Forward with Server-Side Auth
+                               ▼
+                ┌──────────────────────────────┐
+                │ External AI API Endpoint     │
+                │ (OpenAI / Flowise / Custom)  │
+                └──────────────────────────────┘
 ```
 
 ---
 
-## File Structure (Lean)
+## File Structure
 
 ```
 Talita-BubbleChat/
-├── app.py                          # Flask backend
-├── requirements.txt                # Python dependencies (3 items)
-├── coba_ocr.html                 # Test / demo page
+├── app.py                          # Flask BFF & Security Gateway backend
+├── requirements.txt                # Python dependencies
+├── .env.example                    # Environment variable configuration template
 ├── static/
-│   ├── chat-widget_loading.js    # Main embeddable widget
-│   └── talita_pict.png           # Bot avatar
-├── templates/
-│   └── dashboard.html            # OCR data dashboard
-└── support_docs/
-    └── PROJECT_STRUCTURE.md        # This file
+│   ├── chat-widget-universal.js    # Universal widget (Chat + File Upload + Streaming)
+│   ├── chat-widget-text-only.js    # Text-only widget (Custom payload + Streaming)
+│   ├── chat-widget-simple.js       # Lightweight simple widget (Fixed prompt payload)
+│   ├── chat-widget-universal.css   # Optional external stylesheet
+│   ├── index.html                  # Landing page
+│   └── talita_pict.png             # Bot avatar icon
+├── support_docs/
+│   └── PROJECT_STRUCTURE.md        # Architecture & project structure documentation
+└── *.html                          # Test & demo pages (coba_ocr.html, test_upload.html, etc.)
 ```
+
+---
+
+## Three Widget Variants
+
+| Variant | File | Size | Capabilities | Best For |
+|---------|------|------|--------------|----------|
+| **Universal** | `chat-widget-universal.js` | ~65KB | Chat, File Upload (Base64), Custom Template, SSE/WS Streaming | General AI assistant with document attachments |
+| **Text-Only** | `chat-widget-text-only.js` | ~48KB | Chat, Custom Template, SSE/WS Streaming | Chat-only AI interfaces |
+| **Simple** | `chat-widget-simple.js` | ~48KB | Chat, Simple prompt field, Streaming | Quick integration with fixed payload endpoints |
 
 ---
 
@@ -57,70 +72,18 @@ Talita-BubbleChat/
 Widget di-inject ke halaman apapun dengan **single `<script>` tag**:
 
 ```html
-<script src="https://your-domain/static/chat-widget_loading.js"
+<script src="https://your-domain/static/chat-widget-universal.js"
     data-chat-widget
-    data-api-endpoint="https://your-domain/automate_tariff"
-    data-api-key="XXXX"
-    data-user-id="96181976"
-    data-user-session-id="..."
-    data-current-page="XXXXX"
-    data-oppty_id="XXXXX">
+    data-api-endpoint="/api/proxy/chat"
+    data-api-method="POST"
+    data-payload-template='{"query": "{{input}}", "file_data": "{{base64}}", "file_name": "{{filename}}"}'
+    data-response-path="message"
+    data-widget-title="Talita Assistant"
+    data-primary-color="#2563eb"
+    data-enable-pii-masking="true"
+    data-enable-input-sanitization="true">
 </script>
 ```
-
-### Data Attributes
-
-| Attribute | Required | Description |
-|-----------|----------|-------------|
-| `data-api-endpoint` | Yes | URL API backend untuk chat/OCR |
-| `data-api-key` | Yes | API key untuk autentikasi |
-| `data-user-id` | Yes | User identifier (sales_nik) |
-| `data-user-session-id` | No | Session identifier |
-| `data-current-page` | No | Context page identifier |
-| `data-oppty_id` | No | Opportunity ID |
-
----
-
-## API Payload Contract
-
-### Text Message
-```json
-{
-  "query": "user message text",
-  "type": "confirmation",
-  "file_name": "",
-  "sales_nik": "userId",
-  "session_token": "from sessionStorage"
-}
-```
-
-### File Upload
-```json
-{
-  "file_encode": "base64string",
-  "type": "document",
-  "file_name": "invoice.pdf",
-  "sales_nik": "userId",
-  "session_token": "from sessionStorage"
-}
-```
-
-### Expected Response
-```json
-{
-  "message": "Markdown formatted response",
-  "session_token": "new_or_existing_token"
-}
-```
-
----
-
-## Session Management
-
-| Storage | Key | Purpose |
-|---------|-----|---------|
-| `localStorage` | `session_id` | Persistent widget session ID |
-| `sessionStorage` | `fetchResponseData` | API session token (JSON string) |
 
 ---
 
@@ -128,41 +91,130 @@ Widget di-inject ke halaman apapun dengan **single `<script>` tag**:
 
 | Route | Method | Purpose |
 |-------|--------|---------|
-| `/` | GET | Serve `static/index.html` |
-| `/talita-ocr_dashboard` | GET | Query MySQL → render dashboard |
+| `/` | GET | Serve landing page (`static/index.html`) |
+| `/api/proxy/<path>` | POST, OPTIONS | BFF Proxy endpoint forwarding to target AI API with server-side secrets |
+| `/api/widget-config` | GET | Safe client configuration without credentials |
+| `/api/docs` | GET | Swagger / OpenAPI interactive documentation |
+| `/api/docs/widget-usage` | GET | Complete HTML widget usage manual |
+| `/api/security-status` | GET | Security feature status inspection |
+| `/health` | GET | Healthcheck endpoint |
 
 ---
 
-## Dependencies
+## Security Features
 
+- **Server-Side API Proxy (BFF)**: API key dan token backend tersimpan aman di server, tidak terekspos di browser client.
+- **PII Masking**: Otomatis mendeteksi dan menyamarkan NIK KTP (16 digit), Kartu Kredit, Email, dan No Handphone.
+- **Input Sanitization**: Menghapus tag script dan payload XSS berbahaya sebelum diteruskan.
+- **Rate Limiting**: Dibatasi 30 request/menit untuk proxy guna mencegah abuse/DDoS.
+- **HMAC Signature**: Validasi opsional integritas request berbasis HMAC-SHA256.
+- **Domain Whitelisting & CORS**: Pembatasan domain embedding widget.
+
+---
+
+## Minimal Setup — Chat Biasa
+
+```html
+<!-- Menggunakan Simple Widget (Input field: prompt, Output path: response) -->
+<script src="https://your-domain.com/static/chat-widget-simple.js"
+    data-chat-widget
+    data-api-endpoint="https://www.example.com/v1/chat"
+    data-payload-field="prompt"
+    data-response-path="response">
+</script>
 ```
-Flask==3.0.3
-Flask-Cors==5.0.0
-mysql-connector-python==9.2.0
+
+---
+
+## Production Deployment Options
+
+### Metode 1: Standalone Host (Gunicorn + Systemd + Nginx)
+
+1. **Systemd Service (`/etc/systemd/system/talita-chat.service`)**:
+```ini
+[Unit]
+Description=Talita Bubble Chat Backend
+After=network.target
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/talita-chat
+Environment="PATH=/var/www/talita-chat/.venv/bin"
+ExecStart=/var/www/talita-chat/.venv/bin/gunicorn --workers 4 --threads 2 --bind 127.0.0.1:3000 app:app
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
+2. **Nginx Virtualhost (`/etc/nginx/sites-available/talita-chat.conf`)**:
+```nginx
+server {
+    listen 80;
+    server_name chat.your-domain.com;
+
+    location /static/ {
+        alias /var/www/talita-chat/static/;
+        expires 7d;
+        add_header Access-Control-Allow-Origin *;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # SSE Streaming & WebSocket Support
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 300s;
+    }
+}
 ```
 
 ---
 
-## Known Limitations
+### Metode 2: Containerized (Docker & Docker Compose + Nginx)
 
-1. **Inline styles only** — Widget menggunakan `element.style.*` di JS, tidak ada external CSS. Styling override sulit dilakukan dari host page.
-2. **Hardcoded asset paths** — `static/talita_pict.png` akan broken jika widget di-embed di domain berbeda.
-3. **No error boundary** — Network error hanya menampilkan generic message ke user.
-4. **Monolithic class** — `ChatWidget` menangani UI, API, session, dan file upload dalam satu class.
-5. **marked.js bundled** — Library markdown parser di-embed langsung di JS file (tidak load dari CDN).
+1. **Jalankan via Docker Compose**:
+```bash
+docker compose up -d --build
+```
 
----
+2. **Nginx Reverse Proxy di Host OS**:
+```nginx
+server {
+    listen 80;
+    server_name chat.your-domain.com;
 
-## Security Notes
+    location /static/ {
+        alias /var/www/talita-chat/static/;
+        expires 7d;
+        add_header Access-Control-Allow-Origin *;
+    }
 
-- API keys dan authorization tokens dikirim via `data-*` attributes (client-side visible).
-- Database credentials di `app.py` perlu dipindahkan ke environment variables.
-- Tidak ada input validation / sanitization pada backend.
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
 
----
+        # SSE Streaming & WebSocket Support
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 300s;
+    }
+}
+```
 
-## Changelog
 
-| Date | Change |
-|------|--------|
-| 2026-08-04 | Lean cleanup — removed duplicate widgets, unused deps, and test artifacts |

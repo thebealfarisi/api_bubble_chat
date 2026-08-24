@@ -1,9 +1,8 @@
-from flask import Flask, send_from_directory, render_template, jsonify, request, abort, make_response
+from flask import Flask, send_from_directory, render_template, jsonify, request, abort, make_response, Response
 from flask_cors import CORS
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from flasgger import Swagger
-import mysql.connector
 import os
 import hashlib
 import hmac
@@ -14,6 +13,11 @@ import re
 import requests
 from datetime import datetime
 from functools import wraps
+from dotenv import load_dotenv
+
+# Load environment variables from .env if present
+load_dotenv()
+
 
 # ============================================
 # APP CONFIGURATION
@@ -91,14 +95,6 @@ if not audit_logger.handlers:
     ))
     audit_logger.addHandler(audit_handler)
 
-# Database configuration
-DB_CONFIG = {
-    'host': os.environ.get('DB_HOST', '10.24.88.12'),
-    'user': os.environ.get('DB_USER', 'readonly_user'),
-    'password': os.environ.get('DB_PASSWORD', 'passworD@213'),
-    'database': os.environ.get('DB_NAME', 'crestel_la'),
-    'ssl_disabled': True
-}
 
 # API Proxy Configuration
 # Store API keys server-side instead of exposing them client-side
@@ -285,54 +281,6 @@ def test_simple():
     current_dir: str = os.path.dirname(os.path.abspath(__file__))
     return send_from_directory(current_dir, 'test_simple.html')
 
-@app.route('/talita-ocr_dashboard')
-@require_https
-def dashboard():
-    """
-    OCR dashboard with MySQL data.
-    ---
-    tags:
-      - Dashboard
-    summary: View OCR processed invoices dashboard
-    responses:
-      200:
-        description: HTML dashboard with invoice data
-      500:
-        description: Database error
-    """
-    try:
-        db_conn = mysql.connector.connect(**DB_CONFIG)
-        cursor = db_conn.cursor(dictionary=True)
-        
-        query = """
-            SELECT
-                ca.accountname as customer_name,
-                label as order_number,
-                cu.first_name as sales_pic,
-                cu.department,
-                cu.division,
-                cc.createdtime
-            FROM crestel_crmentity cc
-            JOIN crestel_users cu ON cu.id = cc.smcreatorid
-            JOIN crestel_invoice ci ON ci.invoiceid = cc.crmid
-            JOIN crestel_account ca ON ca.account_no = ci.customerno
-            WHERE source = 'Talita'
-                AND setype = 'Invoice'
-            ORDER BY cc.createdtime DESC
-        """
-        
-        cursor.execute(query)
-        result = cursor.fetchall()
-        cursor.close()
-        db_conn.close()
-        
-        log_audit('dashboard_access', {'records': len(result)})
-        
-        return render_template('dashboard.html', data=result)
-    
-    except Exception as e:
-        log_audit('dashboard_error', {'error': str(e)}, level='ERROR')
-        return jsonify({"error": "Internal server error"}), 500
 
 # ============================================
 # API PROXY (BFF - Backend for Frontend)
@@ -393,8 +341,6 @@ def api_proxy(proxy_path):
     """
     if request.method == 'OPTIONS':
         return jsonify({}), 200
-    if request.method == 'OPTIONS':
-        return jsonify({}), 200
     
     try:
         # Get proxy configuration
@@ -439,7 +385,6 @@ def api_proxy(proxy_path):
         })
         
         # Forward to actual API
-        import requests
         target_url = f"{proxy_config['endpoint']}/{proxy_path}"
         headers = {**proxy_config.get('headers', {})}
         headers['Content-Type'] = 'application/json'

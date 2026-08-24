@@ -181,9 +181,39 @@ Response:
 
 ## Quick Start
 
-### 1. Include the Widget Script
+### 1. Minimal Setup — Chat Biasa (Single Field `prompt` & `response`)
 
-Add a single `<script>` tag to any HTML page:
+Jika API Anda menerima input field `prompt` dan mengembalikan output `response` (contoh: `https://www.example.com/v1/chat`):
+
+#### Opsi A: Menggunakan `chat-widget-simple.js` (Paling Ringkas)
+```html
+<script src="https://your-domain.com/static/chat-widget-simple.js"
+    data-chat-widget
+    data-api-endpoint="https://www.example.com/v1/chat"
+    data-payload-field="prompt"
+    data-response-path="response">
+</script>
+```
+
+#### Opsi B: Menggunakan `chat-widget-universal.js` (Custom Template)
+```html
+<script src="https://your-domain.com/static/chat-widget-universal.js"
+    data-chat-widget
+    data-api-endpoint="https://www.example.com/v1/chat"
+    data-payload-template='{"prompt": "{{input}}"}'
+    data-response-path="response">
+</script>
+```
+
+**Struktur Data:**
+- **Request Payload**: `{"prompt": "pesan user"}`
+- **Expected Response**: `{"response": "jawaban bot"}`
+
+---
+
+### 2. General Setup — Universal Widget
+
+Tambahkan satu tag `<script>` ke halaman HTML Anda:
 
 ```html
 <script src="https://your-domain.com/static/chat-widget-universal.js"
@@ -194,7 +224,7 @@ Add a single `<script>` tag to any HTML page:
 </script>
 ```
 
-That's it! The widget will automatically initialize when the page loads.
+Widget akan otomatis melakukan inisialisasi saat halaman selesai dimuat.
 
 ---
 
@@ -849,20 +879,19 @@ data-welcome-message="Hi there! How can I help?"
 Talita-BubbleChat/
 ├── app.py                          # Flask backend (security, proxy, audit)
 ├── requirements.txt                # Python dependencies
+├── .env.example                    # Environment configuration template
 ├── coba_ocr.html                 # Universal widget demo
 ├── test_upload.html              # Upload test page
 ├── test_text_only.html           # Text-only widget demo
 ├── test_simple.html              # Simple widget demo
 ├── talita_audit.log              # Audit trail (auto-generated)
 ├── static/
-│   ├── chat-widget-universal.js    # Main widget with file upload (~63KB)
-│   ├── chat-widget-text-only.js    # Text-only widget (~45KB)
-│   ├── chat-widget-simple.js       # Simple widget - fixed payload (~42KB)
+│   ├── chat-widget-universal.js    # Main widget with file upload (~65KB)
+│   ├── chat-widget-text-only.js    # Text-only widget (~48KB)
+│   ├── chat-widget-simple.js       # Simple widget - fixed payload (~48KB)
 │   ├── chat-widget-universal.css   # External stylesheet (CSP compliance)
 │   ├── index.html                # Landing page
 │   └── talita_pict.png           # Bot avatar
-├── templates/
-│   └── dashboard.html            # OCR dashboard
 └── support_docs/
     └── PROJECT_STRUCTURE.md      # Internal documentation
 ```
@@ -910,6 +939,11 @@ The Swagger docs include:
 pip install -r requirements.txt
 ```
 
+### Configure Environment
+```bash
+cp .env.example .env
+```
+
 ### Run Development Server
 ```bash
 python app.py
@@ -934,10 +968,205 @@ The server will start on `http://localhost:3000`.
 | `PROXY_API_ENDPOINT` | `''` | API proxy target endpoint |
 | `PROXY_API_HEADERS` | `{}` | API proxy headers (JSON string) |
 | `PROXY_API_TIMEOUT` | `30` | API proxy timeout (seconds) |
-| `DB_HOST` | `10.24.88.12` | MySQL host |
-| `DB_USER` | `readonly_user` | MySQL user |
-| `DB_PASSWORD` | - | MySQL password |
-| `DB_NAME` | `crestel_la` | MySQL database |
+
+---
+
+## Production Deployment Options
+
+Tersedia **2 metode deployment** yang dapat Anda pilih sesuai infrastruktur:
+
+| Fitur | Metode 1: Standalone Host | Metode 2: Containerized (Docker) |
+|---|---|---|
+| **Teknologi** | Gunicorn + Systemd + Nginx | Docker / Docker Compose + Nginx |
+| **Kelebihan** | Ringan, langsung di host OS, tanpa overhead Docker | Terisolasi, dependensi konsisten, mudah dipindahkan/scale |
+| **Kebutuhan** | Python 3.11+, virtualenv | Docker Engine & Docker Compose |
+
+---
+
+### 📦 Metode 1: Standalone Host (Gunicorn + Systemd + Nginx)
+
+Cocok jika Anda ingin menjalankan aplikasi langsung di VM Linux (Ubuntu/Debian) tanpa container.
+
+#### 1. Setup Virtualenv & Dependencies
+```bash
+# Clone repo & masuk ke direktori
+cd /var/www/talita-chat
+
+# Buat virtual environment & install dependensi
+python3 -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip
+pip install -r requirements.txt
+
+# Setup konfigurasi environment
+cp .env.example .env
+nano .env  # Sesuaikan SECRET_KEY, ALLOWED_ORIGINS, PROXY_API_ENDPOINT, dll.
+```
+
+#### 2. Konfigurasi Systemd Service (`/etc/systemd/system/talita-chat.service`)
+```bash
+sudo nano /etc/systemd/system/talita-chat.service
+```
+Isi dengan:
+```ini
+[Unit]
+Description=Talita Bubble Chat Flask Backend (Gunicorn)
+After=network.target
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/talita-chat
+Environment="PATH=/var/www/talita-chat/.venv/bin"
+ExecStart=/var/www/talita-chat/.venv/bin/gunicorn --workers 4 --threads 2 --bind 127.0.0.1:3000 --access-logfile /var/log/talita-access.log --error-logfile /var/log/talita-error.log app:app
+
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+```
+Aktifkan dan jalankan service:
+```bash
+sudo systemctl daemon-reload
+sudo systemctl start talita-chat
+sudo systemctl enable talita-chat
+sudo systemctl status talita-chat
+```
+
+#### 3. Konfigurasi Nginx untuk Metode 1 (`/etc/nginx/sites-available/talita-chat.conf`)
+```nginx
+server {
+    listen 80;
+    server_name chat.your-domain.com;
+
+    access_log /var/log/nginx/talita_access.log;
+    error_log /var/log/nginx/talita_error.log;
+
+    # Serve static files langsung via Nginx
+    location /static/ {
+        alias /var/www/talita-chat/static/;
+        expires 7d;
+        add_header Cache-Control "public, no-transform";
+        add_header Access-Control-Allow-Origin *; # Izinkan embed dari domain lain
+    }
+
+    # Reverse proxy ke Gunicorn
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # Konfigurasi Real-time SSE Streaming & WebSocket
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 300s;
+        proxy_connect_timeout 75s;
+    }
+}
+```
+
+---
+
+### 🐳 Metode 2: Containerized (Docker & Docker Compose + Nginx)
+
+Cocok untuk deployment modern yang terisolasi, CI/CD, atau Kubernetes/Docker swarm.
+
+#### 1. Setup Konfigurasi Environment
+```bash
+cd /var/www/talita-chat
+cp .env.example .env
+nano .env  # Pastikan menyetel SECRET_KEY, PROXY_API_ENDPOINT, dll.
+```
+
+#### 2. Jalankan dengan Docker Compose
+Repository ini sudah menyertakan `Dockerfile` dan `docker-compose.yml`:
+```bash
+# Build dan jalankan container di background
+docker compose up -d --build
+
+# Periksa status container & log
+docker compose ps
+docker compose logs -f
+```
+
+*(Atau jika menggunakan Docker CLI manual)*:
+```bash
+# Build image
+docker build -t talita-bubble-chat:latest .
+
+# Run container
+docker run -d \
+  --name talita-bubble-chat \
+  --restart always \
+  --env-file .env \
+  -p 127.0.0.1:3000:3000 \
+  -v $(pwd)/talita_audit.log:/app/talita_audit.log \
+  talita-bubble-chat:latest
+```
+
+#### 3. Konfigurasi Nginx di Host OS untuk Docker (`/etc/nginx/sites-available/talita-chat.conf`)
+Nginx di host bertindak sebagai gateway SSL dan reverse proxy ke port container `127.0.0.1:3000`:
+
+```nginx
+server {
+    listen 80;
+    server_name chat.your-domain.com;
+
+    access_log /var/log/nginx/talita_docker_access.log;
+    error_log /var/log/nginx/talita_docker_error.log;
+
+    # Opsi A: Serve file static langsung dari host untuk performa maksimal
+    location /static/ {
+        alias /var/www/talita-chat/static/;
+        expires 7d;
+        add_header Cache-Control "public, no-transform";
+        add_header Access-Control-Allow-Origin *; # Wajib untuk embed widget
+    }
+
+    # Opsi B: Meneruskan seluruh request ke Docker Container
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # Konfigurasi Real-time SSE Streaming & WebSocket
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 300s;
+        proxy_connect_timeout 75s;
+    }
+}
+```
+
+Aktifkan konfigurasi Nginx dan reload:
+```bash
+sudo ln -s /etc/nginx/sites-available/talita-chat.conf /etc/nginx/sites-enabled/
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+---
+
+### 🔒 Setup SSL / HTTPS (Let's Encrypt Certbot)
+Berlaku untuk **Metode 1 maupun Metode 2**:
+
+```bash
+sudo apt install certbot python3-certbot-nginx -y
+sudo certbot --nginx -d chat.your-domain.com
+```
+
+Certbot akan otomatis mengupdate konfigurasi Nginx Anda untuk redirect HTTP ke HTTPS port 443 dan mengatur renewal sertifikat berkala.
 
 ---
 

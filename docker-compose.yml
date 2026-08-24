@@ -1,0 +1,21 @@
+version: '3.8'
+
+services:
+  talita-chat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: talita-bubble-chat
+    restart: always
+    env_file:
+      - .env
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    volumes:
+      - ./talita_audit.log:/app/talita_audit.log
